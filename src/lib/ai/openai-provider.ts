@@ -12,6 +12,7 @@ import {
   getConfiguredAnalysisModel,
   isOpenAIConfigured,
 } from "@/lib/ai/config";
+import { logOpenAIFailure } from "@/lib/ai/diagnostics";
 import {
   AnalysisModelError,
   type InquiryAnalysisModel,
@@ -28,6 +29,13 @@ function mapOpenAIError(error: unknown): AnalysisModelError {
     (error instanceof Error && error.name === "AbortError")
   ) {
     return new AnalysisModelError("TIMEOUT", "The model request timed out.");
+  }
+
+  if (error instanceof APIError && error.code === "insufficient_quota") {
+    return new AnalysisModelError(
+      "QUOTA",
+      "The model provider rejected the request because the account quota was exceeded.",
+    );
   }
 
   if (error instanceof RateLimitError) {
@@ -120,6 +128,7 @@ export function createOpenAIInquiryModel(): InquiryAnalysisModel {
           },
         };
       } catch (error) {
+        logOpenAIFailure("openai.chat.completions.parse", error);
         throw mapOpenAIError(error);
       }
     },

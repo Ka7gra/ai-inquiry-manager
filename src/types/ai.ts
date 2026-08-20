@@ -17,6 +17,7 @@ export type AIAnalysisErrorCode =
   | "MODEL_ERROR"
   | "TIMEOUT"
   | "RATE_LIMIT"
+  | "QUOTA"
   | "CONFIGURATION_ERROR"
   | "DATABASE_ERROR"
   | "IN_PROGRESS";

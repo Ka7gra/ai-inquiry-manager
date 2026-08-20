@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getConfiguredAnalysisModel } from "@/lib/ai/config";
+import { logAiDiagnostic } from "@/lib/ai/diagnostics";
 import { analyzeInquiryActionSchema } from "@/lib/validations/ai-request";
 import { requireUser } from "@/services/auth/session";
 import { analyzeInquiry } from "@/services/ai/analyze-inquiry";
@@ -82,6 +83,10 @@ export async function analyzeInquiryAction(
     });
 
     if (!result.ok) {
+      logAiDiagnostic({
+        stage: "analyze-inquiry-action",
+        code: result.error.code,
+      });
       await markAnalysisRunFailure(supabase, {
         runId,
         status: failureStatus(result.error.code),
