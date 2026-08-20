@@ -52,8 +52,9 @@ export default async function SettingsPage() {
           <div className="sm:col-span-2">
             <dt className="text-[var(--text-muted)]">AI分析</dt>
             <dd className="mt-1 leading-6 text-[var(--text-muted)]">
-              要約・分類・返信案の生成は実装済みです。開発アカウントの API
-              利用枠不足により、実OpenAIでの成功確認は未完了です。
+              要約・分類・返信案の生成は実装済みです。Production
+              環境で実OpenAI API呼び出しと Structured Output
+              の正常動作を確認済みです。
             </dd>
           </div>
         </dl>

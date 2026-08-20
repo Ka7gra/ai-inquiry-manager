@@ -6,20 +6,51 @@ AIは判断支援であり、顧客への自動送信は行いません。担当
 
 見どころ: Next.js App Router、Supabase Auth / RLS、Zod による入出力検証、OpenAI Structured Output、Human-in-the-loop。
 
+**Production Demo:** [https://ai-inquiry-manager.vercel.app/](https://ai-inquiry-manager.vercel.app/)
+
+Production 環境で実 OpenAI API 呼び出しと Structured Output の正常動作を確認済みです。
+
 ## Screenshots
 
-撮影後、`docs/screenshots/` に次のファイル名で配置します。画像がリポジトリに存在するまで README からはリンクしません。
+### Public Top
 
-- `public-top.png`
-- `login.png`
-- `dashboard.png`
-- `inquiries.png`
-- `inquiry-detail.png`
-- `ai-assistant.png`
+公開トップです。何をするシステムか、主な特徴、管理画面への導線を短く示します。
+
+![Public Top](docs/screenshots/public-top.png)
+
+### Login
+
+Email / Password でサインインする画面です。Demo credentials are provided separately.
+
+![Login](docs/screenshots/login.png)
+
+### Dashboard
+
+対応状況の概要です。件数、最近の問い合わせ、カテゴリ別内訳を確認できます。
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+### Inquiry List
+
+問い合わせ一覧です。顧客・件名・ステータス・優先度を確認し、検索と絞り込みができます。
+
+![Inquiry List](docs/screenshots/inquiries.png)
+
+### Inquiry Detail
+
+問い合わせ詳細です。顧客情報、本文、分類、ステータス更新を一つの画面で扱います。
+
+![Inquiry Detail](docs/screenshots/inquiry-detail.png)
+
+### AI Assistant
+
+実 OpenAI API による分析成功後の画面です。要約、カテゴリ、優先度、返信案を担当者が確認します。
+
+![AI Assistant](docs/screenshots/ai-assistant.png)
 
 ## Demo
 
-- 公開URLと GitHub を企業担当者へ渡す想定です。
+- Production Demo: [https://ai-inquiry-manager.vercel.app/](https://ai-inquiry-manager.vercel.app/)
 - Demo credentials are provided separately.
 - パスワードはリポジトリ、`.env`、README に書きません。
 
@@ -63,6 +94,7 @@ Human Review（確認 / 編集 / コピー）
 - AI出力を検証前に Database の最新スナップショットへ書きません。
 - 返信案の自動送信機能はありません。
 - 問い合わせ本文は untrusted content として扱います。
+- Production 環境で実 OpenAI API 呼び出しと Structured Output の正常動作を確認済みです。
 
 ## Architecture
 
@@ -96,7 +128,7 @@ Page から Supabase / OpenAI を直接呼びません。通常の問い合わ�
 - Supabase Auth の `getUser()` によるセッション確認
 - 保護ルートは proxy と Server Component の両方
 - RLS。`anon` には inquiries を GRANT していない
-- OpenAI は Server からのみ。API Key は `NEXT_PUBLIC_` 禁止、`.env.local` のみ
+- OpenAI は Server からのみ。API Key は `NEXT_PUBLIC_` 禁止
 - Zod で Status 更新と AI 入出力を検証
 - 通常 CRUD に Service Role を使わない
 - 問い合わせ本文を Prompt Injection 対策付きの untrusted 領域として渡す
@@ -132,7 +164,7 @@ build: PASS
 - Prompt injection 風入力の wrapping
 - Server Action の UUID 検証
 
-テストは OpenAI を mock し、実 API を呼びません。
+自動テストは OpenAI を mock し、実 API を呼びません。実 API の確認は Production 環境で別途実施しています。
 
 ## Getting Started
 
@@ -161,7 +193,7 @@ Supabase SQL Editor で migration を順に実行し、続けて `supabase/seed.
 | --- | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | 本番・ローカル | ブラウザ可 | Supabase URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 本番・ローカル | ブラウザ可 | RLS 前提の publishable key |
-| `OPENAI_API_KEY` | AI実行時 | サーバのみ | OpenAI。未設定や quota 不足時は安全なエラーを表示 |
+| `OPENAI_API_KEY` | AI実行時 | サーバのみ | OpenAI。未設定時は安全なエラーを表示 |
 | `OPENAI_MODEL` | 任意 | サーバのみ | 未設定時は `gpt-4o-mini` |
 | `NEXT_PUBLIC_APP_URL` | 任意 | ブラウザ可 | 現在のランタイムでは未使用 |
 | `SUPABASE_SERVICE_ROLE_KEY` | 未使用 | サーバのみ | CRUD に使わない |
@@ -170,11 +202,11 @@ Supabase SQL Editor で migration を順に実行し、続けて `supabase/seed.
 
 ## Demo Flow
 
-1. `/` で概要を確認する
+1. [Production Demo](https://ai-inquiry-manager.vercel.app/) で概要を確認する
 2. `/login` から別途共有された Demo User で入る
 3. ダッシュボードで件数を見る
 4. 一覧から 1 件を開き、ステータスを更新する
-5. AI分析を実行する（利用枠がある場合）
+5. AI分析を実行し、要約・分類・返信案を確認する
 
 ## Project Structure
 
@@ -186,7 +218,7 @@ src/services/       認証・問い合わせ・AI・永続化
 src/lib/            検証、DB client、AI provider
 src/proxy.ts        認証プロキシ
 supabase/           migrations と seed
-docs/screenshots/   README 用画像（撮影後）
+docs/screenshots/   README 用スクリーンショット
 ```
 
 ## Design Decisions
@@ -200,21 +232,19 @@ docs/screenshots/   README 用画像（撮影後）
 
 意図的な MVP の範囲です。
 
-- OpenAI API runtime success verification is pending due to insufficient development API quota
 - 一覧の絞り込みは Client-side
 - 単一テナント MVP
 - スマートフォン向けの最適化は未実施
-- 公開デプロイ先 URL は、Vercel 設定後に追記する
 
 ## Roadmap
 
 | Phase | 状態 |
 | --- | --- |
 | 0–1.5 認証・CRUD・実Supabase検証 | 完了 |
-| 2 AI分析 | 実装済み。実API成功確認は quota 待ち |
+| 2 AI分析 | 完了。Production で実 OpenAI API と Structured Output を確認済み |
 | 3 UI/UX | 完了 |
-| 4 GitHub / Vercel 公開準備 | 本ドキュメント |
-| 公開デプロイとスクリーンショット掲載 | ユーザー操作 |
+| 4 GitHub / Vercel 公開 | 完了 |
+| スクリーンショット掲載 | 完了 |
 
 ## License
 

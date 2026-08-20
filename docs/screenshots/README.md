@@ -1,6 +1,4 @@
-Screenshot files for the README. Add PNGs here when captured; do not commit secrets or personal email addresses.
-
-Expected filenames:
+PNG screenshots referenced from the project README.
 
 - public-top.png
 - login.png
@@ -8,3 +6,5 @@ Expected filenames:
 - inquiries.png
 - inquiry-detail.png
 - ai-assistant.png
+
+Do not commit secrets or personal email addresses in new captures.
