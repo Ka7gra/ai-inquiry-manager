@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f4f5f7;
+  --surface: #ffffff;
+  --border: #e6e8ee;
+  --text: #1c2330;
+  --text-muted: #5d6675;
+  --accent: #1e4b73;
+  --accent-muted: #e8eef4;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--text);
+  --font-sans: var(--font-sans-jp);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--background);
+  color: var(--text);
+  font-family: var(--font-sans-jp), "Hiragino Sans", "Yu Gothic", sans-serif;
+}
