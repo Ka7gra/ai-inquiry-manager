@@ -2,6 +2,12 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { CategoryLabel, PriorityBadge } from "@/components/ui/badges";
+import { Card, CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
+import {
+  PRIMARY_BUTTON_CLASS,
+  SECONDARY_BUTTON_CLASS,
+} from "@/components/ui/styles";
 import {
   analyzeInquiryAction,
   type AnalyzeInquiryState,
@@ -39,12 +45,12 @@ function CopyReplyButton({ text }: { text: string }) {
       <button
         type="button"
         onClick={copyReply}
-        className="rounded-md border border-[var(--border)] bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+        className={SECONDARY_BUTTON_CLASS}
       >
-        返信案をコピー
+        {copied ? "コピー済み" : "返信案をコピー"}
       </button>
       {copied ? (
-        <p className="text-sm text-emerald-800" role="status">
+        <p className="text-sm text-[var(--success)]" role="status">
           コピーしました
         </p>
       ) : null}
@@ -72,35 +78,40 @@ export function AiAnalysisPanel({
   const hasResult = Boolean(aiSummary || aiSuggestedReply);
 
   return (
-    <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-sm font-semibold">AI分析</h2>
-        {hasResult ? (
-          <span className="rounded border border-[var(--border)] px-2 py-0.5 text-xs text-[var(--text-muted)]">
-            AI generated
-          </span>
-        ) : null}
-      </div>
+    <Card className="p-5">
+      <CardHeader
+        title="AIアシスタント"
+        description="担当者の判断を支援します。顧客への送信は行いません。"
+        action={
+          hasResult ? (
+            <span className="rounded border border-[var(--border)] px-2 py-0.5 text-xs text-[var(--text-muted)]">
+              AI generated
+            </span>
+          ) : null
+        }
+      />
 
       {hasResult ? (
-        <dl className="mt-4 space-y-4 text-sm">
+        <dl className="mt-5 space-y-4 text-sm">
           <div>
             <dt className="text-[var(--text-muted)]">要約</dt>
             <dd className="mt-1 whitespace-pre-wrap leading-7">
               {aiSummary ?? "—"}
             </dd>
           </div>
-          <div>
-            <dt className="text-[var(--text-muted)]">カテゴリ</dt>
-            <dd className="mt-2">
-              <CategoryLabel category={category} />
-            </dd>
-          </div>
-          <div>
-            <dt className="text-[var(--text-muted)]">優先度</dt>
-            <dd className="mt-2">
-              <PriorityBadge priority={priority} />
-            </dd>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <dt className="text-[var(--text-muted)]">カテゴリ</dt>
+              <dd className="mt-2">
+                <CategoryLabel category={category} />
+              </dd>
+            </div>
+            <div>
+              <dt className="text-[var(--text-muted)]">優先度</dt>
+              <dd className="mt-2">
+                <PriorityBadge priority={priority} />
+              </dd>
+            </div>
           </div>
           <div>
             <dt className="text-[var(--text-muted)]">返信案</dt>
@@ -110,9 +121,10 @@ export function AiAnalysisPanel({
           </div>
         </dl>
       ) : (
-        <p className="mt-4 text-sm leading-6 text-[var(--text-muted)]">
-          AI分析はまだ実行されていません。
-        </p>
+        <EmptyState
+          title="まだAI分析は実行されていません"
+          description="問い合わせ内容をもとに、要約・カテゴリ・優先度・返信案を生成します。生成結果は担当者が確認してから使います。"
+        />
       )}
 
       <form action={action} className="mt-5 space-y-3">
@@ -124,7 +136,7 @@ export function AiAnalysisPanel({
           <button
             type="submit"
             disabled={pending}
-            className="rounded-md bg-[var(--accent)] px-3 py-2 text-sm font-medium text-white hover:bg-[#173a5a] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            className={PRIMARY_BUTTON_CLASS}
           >
             {pending
               ? "AI分析を実行中..."
@@ -133,20 +145,17 @@ export function AiAnalysisPanel({
                 : "AI分析を実行"}
           </button>
         </div>
-        <p className="text-xs leading-5 text-[var(--text-muted)]">
-          返信案は担当者が確認・編集してから使います。この画面から顧客へ自動送信することはありません。
-        </p>
         {state.success ? (
-          <p className="text-sm text-emerald-800" role="status">
+          <p className="text-sm text-[var(--success)]" role="status">
             {state.success}
           </p>
         ) : null}
         {state.error ? (
-          <p className="text-sm text-red-800" role="alert">
+          <p className="text-sm text-[var(--danger)]" role="alert">
             {state.error}
           </p>
         ) : null}
       </form>
-    </section>
+    </Card>
   );
 }

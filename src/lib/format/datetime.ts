@@ -1,6 +1,10 @@
 const formatter = new Intl.DateTimeFormat("ja-JP", {
-  dateStyle: "medium",
-  timeStyle: "short",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
   timeZone: "Asia/Tokyo",
 });
 
@@ -11,5 +15,5 @@ export function formatDateTime(value: string): string {
     return "—";
   }
 
-  return formatter.format(date);
+  return formatter.format(date).replace(/\//g, "/");
 }

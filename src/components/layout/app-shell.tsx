@@ -10,10 +10,10 @@ type AppShellProps = {
 export function AppShell({ children, userEmail }: AppShellProps) {
   return (
     <div className="flex min-h-full bg-[var(--background)]">
-      <Sidebar />
+      <Sidebar email={userEmail} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Header email={userEmail} />
-        <main className="flex-1 px-6 py-6">{children}</main>
+        <Header />
+        <main className="flex-1 px-6 py-6 xl:px-8 xl:py-7">{children}</main>
       </div>
     </div>
   );

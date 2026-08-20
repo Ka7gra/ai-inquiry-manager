@@ -16,8 +16,7 @@ export async function loginAction(
 ): Promise<LoginState> {
   if (!isSupabaseConfigured()) {
     return {
-      error:
-        "Supabase の環境変数が未設定です。.env.local に URL と publishable key を設定してください。",
+      error: "接続設定が完了していません。管理者に連絡してください。",
     };
   }
 

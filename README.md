@@ -11,7 +11,7 @@
 | 名称 | AI Inquiry Manager |
 | 想定ユーザー | 企業の問い合わせ対応担当者 |
 | 形態 | Webアプリケーション（PC中心、最低限レスポンシブ） |
-| 現在の段階 | Phase 2 実装済み / 実OpenAI実行は環境のキー設定に依存 |
+| 現在の段階 | Phase 3 UI仕上げ済み / 実OpenAI成功確認は利用枠不足により未完了 |
 
 ## Purpose
 
@@ -45,11 +45,18 @@
 - 返信案のクリップボードコピー（メール送信なし）
 - `ai_analysis_runs` への実行履歴追加と `inquiries` の latest snapshot 更新
 
+### Phase 3（実装済み）
+
+- 公開トップ、ログイン、ダッシュボード、一覧、詳細、設定の UI 統一
+- 検索 / ステータス / 優先度の軽量な絞り込み（Client-side）
+- Loading Skeleton、Empty State、Error UI の整理
+
 ### 未実装（予定）
 
 完成済みとして扱わないでください。
 
-- 公開デプロイ、スクリーンショット、README の最終仕上げ
+- 公開デプロイ
+- スクリーンショット画像の README 掲載
 - 高度な検索、ページネーション
 - ユーザー管理、招待、マルチテナント
 - 返信の自動送信、メール連携
@@ -287,8 +294,9 @@ supabase/
 | --- | --- |
 | 認証・一覧・詳細・ステータス更新 | 実装済み / 実Supabaseはオペレータ検証済み |
 | AI 分析コード・Zod・履歴保存 | 実装済み |
-| 実 OpenAI API での分析 | キー未設定なら **未検証** |
+| 実 OpenAI API での分析 | **未完了**。開発アカウントの API 利用枠不足（429 `insufficient_quota`） |
 | 公開デプロイ | **未実装** |
+| UI / UX 仕上げ | 実装済み |
 
 実環境で AI 分析を確認するには:
 
@@ -364,6 +372,56 @@ Demo User のパスワードはリポジトリに書きません。
 - AI 失敗時に内部エラー詳細を UI へ出さない
 - `ai_analysis_runs` に API Key を保存しない
 
+## UX Design Principles
+
+- B2B SaaS / Professional / Minimal / Calm
+- 白・グレーを基調とし、ステータスと優先度など意味のある箇所だけ色を使う
+- 画面間で Header 高さ、余白、カード、ボタン階層を揃える
+- AI は判断支援として明示し、自動送信しない
+- 事実でない「本番運用済み」「AI精度」などの表現は置かない
+
+## Demo Flow
+
+1. `/` でプロダクト概要を確認する
+2. `/login` から Demo User で入る
+3. ダッシュボードで件数と最近の問い合わせを見る
+4. 一覧から 1 件を開き、ステータスを更新する
+5. AI分析を実行する（利用枠がある場合）。失敗時は安全なエラー文が表示される
+
+## Screenshots
+
+画像は後から追加します。撮影対象:
+
+1. Public Top (`/`)
+2. Login (`/login`)
+3. Dashboard (`/dashboard`)
+4. Inquiry List (`/inquiries`)
+5. Inquiry Detail (`/inquiries/[id]`)
+6. AI Section（詳細画面内）
+
+個人メール、Secret、開発用エラー、未完成プレースホルダが映らない状態を前提にしています。
+
+## Portfolio Notes
+
+選考資料として次がコードと画面から読み取れることを意図しています。
+
+- Authentication（Email/Password、保護ルート）
+- Database と RLS
+- Domain Modeling（Status / Category / Priority）
+- Validation（Zod、Server Action）
+- AI Integration（Structured Output、Human-in-the-loop）
+- Error Handling と Auditability（`ai_analysis_runs`）
+
+UI に技術説明を大量表示せず、詳細は README に置いています。
+
+## Current Limitations
+
+- OpenAI API Runtime success verification is pending because the development account currently has insufficient API quota.
+- 公開デプロイは未実施です。
+- 一覧の絞り込みは Client-side です。ページネーションはありません。
+- マルチテナントとユーザー招待はありません。
+- AI は返信を自動送信しません。
+
 ## Development Roadmap
 
 | Phase | 状態 | 内容 |
@@ -371,8 +429,9 @@ Demo User のパスワードはリポジトリに書きません。
 | 0 | 完了 | 要件、型、スキーマ、AI入出力契約、初期構成 |
 | 1 | 完了 | 認証、RLS SQL、一覧、詳細、ステータス更新、ダッシュボード |
 | 1.5 | 完了 | 実Supabase接続、Login/RLS/データ更新の実証（オペレータ検証） |
-| 2 | 実装済み | OpenAI 接続、Structured Output、分析 UI。実API実行はキー依存 |
-| 3 | 未着手 | 公開デプロイ、スクリーンショット、README 仕上げ |
+| 2 | 実装済み | OpenAI 接続、Structured Output、分析 UI。実API成功確認は利用枠不足で未完了 |
+| 3 | 実装済み | UI/UX 仕上げ、ポートフォリオ品質化 |
+| 4 | 未着手 | 公開デプロイ、スクリーンショット掲載 |
 
 ## License
 

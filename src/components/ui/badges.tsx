@@ -9,7 +9,7 @@ import {
 
 const statusClassName: Record<InquiryStatus, string> = {
   NEW: "bg-slate-100 text-slate-800",
-  IN_PROGRESS: "bg-sky-50 text-sky-950",
+  IN_PROGRESS: "bg-sky-50 text-sky-900",
   COMPLETED: "bg-emerald-50 text-emerald-900",
 };
 
@@ -23,10 +23,10 @@ const priorityClassName: Record<InquiryPriority, string> = {
 export function StatusBadge({ status }: { status: InquiryStatus }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium ${statusClassName[status]}`}
+      className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-medium ${statusClassName[status]}`}
     >
       <span>{INQUIRY_STATUS_LABELS[status]}</span>
-      <span className="font-normal opacity-70">{status}</span>
+      <span className="font-normal text-[0.7rem] opacity-70">{status}</span>
     </span>
   );
 }
@@ -42,10 +42,10 @@ export function PriorityBadge({
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium ${priorityClassName[priority]}`}
+      className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs font-medium ${priorityClassName[priority]}`}
     >
       <span>{INQUIRY_PRIORITY_LABELS[priority]}</span>
-      <span className="font-normal opacity-70">{priority}</span>
+      <span className="font-normal text-[0.7rem] opacity-70">{priority}</span>
     </span>
   );
 }

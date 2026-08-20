@@ -5,13 +5,13 @@ import {
 } from "@/types/inquiry";
 
 export const INQUIRY_TABLE_COLUMNS = [
-  { key: "createdAt", label: "受付日時" },
-  { key: "customerName", label: "氏名" },
-  { key: "companyName", label: "会社名" },
+  { key: "customerName", label: "顧客" },
+  { key: "companyName", label: "会社" },
   { key: "subject", label: "件名" },
   { key: "status", label: "ステータス" },
   { key: "category", label: "カテゴリ" },
   { key: "priority", label: "優先度" },
+  { key: "createdAt", label: "受付日時" },
 ] as const;
 
 export {

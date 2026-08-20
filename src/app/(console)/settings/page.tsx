@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Card, CardHeader } from "@/components/ui/card";
 import { INQUIRY_CATEGORY_LABELS } from "@/features/inquiries/presentation";
 import { requireUser } from "@/services/auth/session";
 
@@ -11,32 +12,51 @@ export default async function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">設定</h1>
-        <p className="mt-1 text-sm text-[var(--text-muted)]">
-          アカウント情報と、問い合わせ分類の初期マスタです。ユーザー管理は後続Phaseです。
-        </p>
-      </div>
+      <Card className="p-5">
+        <CardHeader title="アカウント" />
+        <dl className="mt-4 text-sm">
+          <div>
+            <dt className="text-[var(--text-muted)]">メールアドレス</dt>
+            <dd className="mt-1 break-all">{user.email ?? "—"}</dd>
+          </div>
+        </dl>
+      </Card>
 
-      <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
-        <h2 className="text-sm font-semibold">ログイン中のアカウント</h2>
-        <p className="mt-3 text-sm">{user.email ?? "—"}</p>
-      </section>
-
-      <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
-        <h2 className="text-sm font-semibold">カテゴリマスタ</h2>
-        <p className="mt-2 text-sm text-[var(--text-muted)]">
-          コードは固定し、表示名はデータベース側で変更できる前提です。
-        </p>
+      <Card className="p-5">
+        <CardHeader
+          title="カテゴリ"
+          description="問い合わせ分類の初期マスタです。コードは固定し、表示名はデータベース側で変更できます。"
+        />
         <ul className="mt-4 divide-y divide-[var(--border)] text-sm">
           {Object.entries(INQUIRY_CATEGORY_LABELS).map(([code, label]) => (
-            <li key={code} className="flex justify-between py-2">
+            <li key={code} className="flex justify-between py-2.5">
               <span>{label}</span>
               <span className="text-[var(--text-muted)]">{code}</span>
             </li>
           ))}
         </ul>
-      </section>
+      </Card>
+
+      <Card className="p-5">
+        <CardHeader title="システム情報" />
+        <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+          <div>
+            <dt className="text-[var(--text-muted)]">アプリケーション</dt>
+            <dd className="mt-1">AI Inquiry Manager</dd>
+          </div>
+          <div>
+            <dt className="text-[var(--text-muted)]">用途</dt>
+            <dd className="mt-1">ポートフォリオ / デモ環境</dd>
+          </div>
+          <div className="sm:col-span-2">
+            <dt className="text-[var(--text-muted)]">AI分析</dt>
+            <dd className="mt-1 leading-6 text-[var(--text-muted)]">
+              要約・分類・返信案の生成は実装済みです。開発アカウントの API
+              利用枠不足により、実OpenAIでの成功確認は未完了です。
+            </dd>
+          </div>
+        </dl>
+      </Card>
     </div>
   );
 }

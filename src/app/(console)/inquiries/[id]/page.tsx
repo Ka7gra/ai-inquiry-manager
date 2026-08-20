@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { CategoryLabel, PriorityBadge, StatusBadge } from "@/components/ui/badges";
+import { Card, CardHeader } from "@/components/ui/card";
 import { AiAnalysisPanel } from "@/features/inquiries/ai-analysis-panel";
 import { StatusUpdateForm } from "@/features/inquiries/status-update-form";
 import { formatDateTime } from "@/lib/format/datetime";
@@ -33,58 +34,53 @@ export default async function InquiryDetailPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-sm text-[var(--text-muted)]">問い合わせ詳細</p>
-        <h1 className="mt-1 text-xl font-semibold tracking-tight">
-          {inquiry.subject}
-        </h1>
-      </div>
+      <Card className="p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-xl font-semibold tracking-tight">
+              {inquiry.subject}
+            </h1>
+            <p className="mt-2 text-sm text-[var(--text-muted)]">
+              受付 {formatDateTime(inquiry.createdAt)}
+              <span className="mx-2" aria-hidden="true">
+                ·
+              </span>
+              更新 {formatDateTime(inquiry.updatedAt)}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <StatusBadge status={inquiry.status} />
+            <PriorityBadge priority={inquiry.priority} />
+          </div>
+        </div>
+      </Card>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         <div className="space-y-6">
-          <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
-            <h2 className="text-sm font-semibold">顧客情報</h2>
-            <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+          <Card className="p-5">
+            <CardHeader title="顧客" />
+            <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
               <div>
                 <dt className="text-[var(--text-muted)]">氏名</dt>
                 <dd className="mt-1">{inquiry.customerName}</dd>
               </div>
               <div>
+                <dt className="text-[var(--text-muted)]">会社</dt>
+                <dd className="mt-1">{inquiry.companyName ?? "—"}</dd>
+              </div>
+              <div className="sm:col-span-2">
                 <dt className="text-[var(--text-muted)]">メールアドレス</dt>
                 <dd className="mt-1 break-all">{inquiry.customerEmail}</dd>
               </div>
-              <div>
-                <dt className="text-[var(--text-muted)]">会社名</dt>
-                <dd className="mt-1">{inquiry.companyName ?? "—"}</dd>
-              </div>
             </dl>
-          </section>
+          </Card>
 
-          <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
-            <h2 className="text-sm font-semibold">問い合わせ内容</h2>
-            <dl className="mt-4 space-y-3 text-sm">
-              <div>
-                <dt className="text-[var(--text-muted)]">件名</dt>
-                <dd className="mt-1">{inquiry.subject}</dd>
-              </div>
-              <div>
-                <dt className="text-[var(--text-muted)]">本文</dt>
-                <dd className="mt-1 whitespace-pre-wrap leading-7">
-                  {inquiry.body}
-                </dd>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <dt className="text-[var(--text-muted)]">受付日時</dt>
-                  <dd className="mt-1">{formatDateTime(inquiry.createdAt)}</dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--text-muted)]">更新日時</dt>
-                  <dd className="mt-1">{formatDateTime(inquiry.updatedAt)}</dd>
-                </div>
-              </div>
-            </dl>
-          </section>
+          <Card className="p-5">
+            <CardHeader title="問い合わせ内容" />
+            <div className="mt-4 text-sm leading-7 whitespace-pre-wrap">
+              {inquiry.body}
+            </div>
+          </Card>
 
           <AiAnalysisPanel
             inquiryId={inquiry.id}
@@ -96,19 +92,19 @@ export default async function InquiryDetailPage({
         </div>
 
         <aside className="space-y-6">
-          <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
-            <h2 className="text-sm font-semibold">分類</h2>
+          <Card className="p-5">
+            <CardHeader title="分類" />
             <dl className="mt-4 space-y-4 text-sm">
-              <div>
-                <dt className="text-[var(--text-muted)]">現在のステータス</dt>
-                <dd className="mt-2">
-                  <StatusBadge status={inquiry.status} />
-                </dd>
-              </div>
               <div>
                 <dt className="text-[var(--text-muted)]">カテゴリ</dt>
                 <dd className="mt-2">
                   <CategoryLabel category={inquiry.category} />
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[var(--text-muted)]">ステータス</dt>
+                <dd className="mt-2">
+                  <StatusBadge status={inquiry.status} />
                 </dd>
               </div>
               <div>
@@ -118,20 +114,20 @@ export default async function InquiryDetailPage({
                 </dd>
               </div>
             </dl>
-          </section>
+          </Card>
 
-          <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
-            <h2 className="text-sm font-semibold">ステータス変更</h2>
-            <p className="mt-2 text-sm text-[var(--text-muted)]">
-              変更はサーバ側で検証したうえで保存されます。
-            </p>
+          <Card className="p-5">
+            <CardHeader
+              title="ステータス変更"
+              description="変更はサーバ側で検証してから保存します。"
+            />
             <div className="mt-4">
               <StatusUpdateForm
                 inquiryId={inquiry.id}
                 currentStatus={inquiry.status}
               />
             </div>
-          </section>
+          </Card>
         </aside>
       </div>
     </div>
