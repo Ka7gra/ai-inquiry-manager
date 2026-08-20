@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { CategoryLabel, PriorityBadge, StatusBadge } from "@/components/ui/badges";
+import { AiAnalysisPanel } from "@/features/inquiries/ai-analysis-panel";
 import { StatusUpdateForm } from "@/features/inquiries/status-update-form";
 import { formatDateTime } from "@/lib/format/datetime";
 import { getInquiryById } from "@/services/inquiries/inquiry-service";
@@ -29,8 +30,6 @@ export default async function InquiryDetailPage({
   if (!inquiry) {
     notFound();
   }
-
-  const hasAiResult = Boolean(inquiry.aiSummary || inquiry.aiSuggestedReply);
 
   return (
     <div className="space-y-6">
@@ -87,30 +86,13 @@ export default async function InquiryDetailPage({
             </dl>
           </section>
 
-          <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
-            <h2 className="text-sm font-semibold">AI分析</h2>
-            {hasAiResult ? (
-              <dl className="mt-4 space-y-3 text-sm">
-                <div>
-                  <dt className="text-[var(--text-muted)]">要約</dt>
-                  <dd className="mt-1 whitespace-pre-wrap">
-                    {inquiry.aiSummary ?? "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--text-muted)]">返信案</dt>
-                  <dd className="mt-1 whitespace-pre-wrap">
-                    {inquiry.aiSuggestedReply ?? "—"}
-                  </dd>
-                </div>
-              </dl>
-            ) : (
-              <p className="mt-4 text-sm leading-6 text-[var(--text-muted)]">
-                AI analysis has not been run yet.
-                この問い合わせはまだAI分析されていません。分析機能は Phase 2 で接続します。
-              </p>
-            )}
-          </section>
+          <AiAnalysisPanel
+            inquiryId={inquiry.id}
+            aiSummary={inquiry.aiSummary}
+            aiSuggestedReply={inquiry.aiSuggestedReply}
+            category={inquiry.category}
+            priority={inquiry.priority}
+          />
         </div>
 
         <aside className="space-y-6">

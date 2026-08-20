@@ -6,6 +6,14 @@ import type {
 } from "@/types/database";
 import type { InquiryPriority, InquiryStatus } from "@/lib/validations/inquiry";
 
+type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
 type InquiryInsert = {
   id?: string;
   customer_name: string;
@@ -93,7 +101,21 @@ export type Database = {
       };
     };
     Views: Record<never, never>;
-    Functions: Record<never, never>;
+    Functions: {
+      apply_ai_analysis_success: {
+        Args: {
+          p_run_id: string;
+          p_inquiry_id: string;
+          p_raw_response: Json | null;
+          p_parsed_result: Json;
+          p_category_code: string;
+          p_priority: string;
+          p_summary: string;
+          p_suggested_reply: string;
+        };
+        Returns: undefined;
+      };
+    };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;
   };

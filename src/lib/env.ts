@@ -1,10 +1,11 @@
 import "server-only";
 
 import { z } from "zod";
+import { AI_LIMITS } from "@/lib/ai/limits";
 
 const openAIEnvSchema = z.object({
   OPENAI_API_KEY: z.string().min(1),
-  OPENAI_MODEL: z.string().min(1).default("gpt-4o-mini"),
+  OPENAI_MODEL: z.string().min(1).default(AI_LIMITS.defaultModel),
 });
 
 export type OpenAIEnv = z.infer<typeof openAIEnvSchema>;

@@ -1,13 +1,11 @@
-import "server-only";
-
 import { ZodError } from "zod";
 import {
   createAIAnalysisSchema,
   type AIAnalysis,
-} from "@/lib/validations/ai-analysis";
-import type { InquiryCategoryCode } from "@/lib/validations/inquiry";
-import type { Result } from "@/types/result";
-import type { AIAnalysisError } from "@/types/ai";
+} from "../validations/ai-analysis.ts";
+import type { InquiryCategoryCode } from "../validations/inquiry.ts";
+import type { AIAnalysisError } from "../../types/ai.ts";
+import type { Result } from "../../types/result.ts";
 
 function issueMessages(error: ZodError): string[] {
   return error.issues.map((issue) => {

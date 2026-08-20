@@ -3,7 +3,7 @@ import {
   INQUIRY_CATEGORY_CODES,
   inquiryPrioritySchema,
   type InquiryCategoryCode,
-} from "@/lib/validations/inquiry";
+} from "./inquiry.ts";
 
 export const AI_SUMMARY_MIN_LENGTH = 8;
 export const AI_SUMMARY_MAX_LENGTH = 400;

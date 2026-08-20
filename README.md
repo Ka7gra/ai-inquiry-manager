@@ -1,6 +1,6 @@
 # AI Inquiry Manager
 
-企業向けの問い合わせ管理コンソールです。届いた問い合わせを一覧・詳細で扱い、担当者がステータスを更新できます。AIによる要約・分類・返信案は **担当者が検証したうえで使う** 前提で設計していますが、モデル接続はまだ行っていません。
+企業向けの問い合わせ管理コンソールです。届いた問い合わせを一覧・詳細で扱い、担当者がステータスを更新できます。AIは **要約・カテゴリ・優先度・返信案を提案する判断支援** であり、顧客への自動送信は行いません。
 
 学習用の簡易デモではなく、公開URL・GitHub・設計・テストまで企業の選考資料として提示することを目的としています。
 
@@ -11,7 +11,7 @@
 | 名称 | AI Inquiry Manager |
 | 想定ユーザー | 企業の問い合わせ対応担当者 |
 | 形態 | Webアプリケーション（PC中心、最低限レスポンシブ） |
-| 現在の段階 | Phase 1 実装済み / Phase 1.5 実環境検証は未完了 |
+| 現在の段階 | Phase 2 実装済み / 実OpenAI実行は環境のキー設定に依存 |
 
 ## Purpose
 
@@ -19,12 +19,15 @@
 
 - 問い合わせの状態をチームで共有できる
 - 未ログインの第三者は管理データに触れない
-- AIの提案を使うが、モデル出力をそのまま信用しない（Phase 2）
+- AIの提案を使うが、モデル出力をそのまま信用しない
 - APIキーや顧客データをクライアントへ不用意に出さない
+- 担当者が確認・編集・コピーしてから返信する（Human-in-the-loop）
 
 ## Current Features
 
-Phase 1 で **実装済み** です。下の「Verification」を見てください。実Supabaseでの動作確認は未完了です。
+### Phase 1 / 1.5（実装済み）
+
+オペレータにより実Supabase環境での検証が完了しています（Demo Login、Dashboard、一覧・詳細、Status 永続化、Logout、Protected Route）。
 
 - Email / Password ログインとログアウト（Supabase Auth）
 - 未ログイン時の管理画面遮断（`src/proxy.ts` + Server Component）
@@ -34,19 +37,131 @@ Phase 1 で **実装済み** です。下の「Verification」を見てくださ
 - ステータス更新（Server Action + Zod 検証 + revalidate）
 - 架空のデモ問い合わせデータ（`supabase/seed.sql`）
 
-## Planned Features
+### Phase 2（実装済み）
 
-未実装です。完成済みとして扱わないでください。
+- 問い合わせ詳細からの AI 分析実行 / 再実行
+- OpenAI Structured Output + アプリ側 Zod 検証
+- 要約・カテゴリ・優先度・返信案の表示（`AI generated` ラベル）
+- 返信案のクリップボードコピー（メール送信なし）
+- `ai_analysis_runs` への実行履歴追加と `inquiries` の latest snapshot 更新
 
-- OpenAI API 接続
-- 問い合わせの自動要約 / カテゴリ / 優先度 / 返信案生成
+### 未実装（予定）
+
+完成済みとして扱わないでください。
+
+- 公開デプロイ、スクリーンショット、README の最終仕上げ
 - 高度な検索、ページネーション
 - ユーザー管理、招待、マルチテナント
-- 公開デプロイ
+- 返信の自動送信、メール連携
 
 初期カテゴリ: `SALES` / `SUPPORT` / `BILLING` / `PARTNERSHIP` / `OTHER`  
 優先度: `LOW` / `MEDIUM` / `HIGH` / `URGENT`  
 ステータス: `NEW` / `IN_PROGRESS` / `COMPLETED`
+
+## AI Features
+
+実装済みです。AIが顧客へ直接返信することはありません。
+
+| 機能 | 状態 |
+| --- | --- |
+| 日本語要約 | 実装済み |
+| カテゴリ推定（許可リストのみ） | 実装済み |
+| 優先度推定（許可リストのみ） | 実装済み |
+| 日本語返信案 | 実装済み |
+| 返信案コピー | 実装済み |
+| 再分析（履歴は追記、削除しない） | 実装済み |
+| 顧客への自動送信 | **実装しない** |
+
+## AI Architecture
+
+```text
+Inquiry Detail
+  「AI分析を実行」
+        |
+        v
+Server Action（inquiryId のみ受け取る）
+  問い合わせを DB から再取得（本文をクライアントから信頼しない）
+        |
+        v
+analyzeInquiry service
+  Input validation → Prompt → OpenAI Structured Output → Zod
+        |
+        v
+PostgreSQL function apply_ai_analysis_success
+  ai_analysis_runs を SUCCEEDED に更新
+  inquiries の category / priority / summary / reply を同一トランザクションで更新
+        |
+        v
+revalidate → 詳細画面へ表示
+```
+
+- OpenAI 呼び出しは Server のみ（`src/lib/ai/openai-provider.ts`）
+- Client Component は Server Action を呼ぶだけで、API Key もモデルクライアントも持たない
+- テストは model を mock し、実 API を呼ばない
+
+## Model
+
+既定モデルは `src/lib/ai/limits.ts` の `defaultModel`（`gpt-4o-mini`）です。コード各所へモデル名を散在させていません。上書きする場合はサーバ専用の `OPENAI_MODEL` を使います。
+
+選定理由:
+
+- Chat Completions の Structured Outputs（`json_schema`）に対応
+- 問い合わせ分類・短文の日本語下書きに十分な品質
+- ポートフォリオ用途として API コストが現実的
+- 現在の OpenAI API で利用可能な標準モデル
+
+## Structured Output
+
+「JSONで返してください」という Prompt だけには依存しません。
+
+1. OpenAI `chat.completions.parse` + `zodResponseFormat`
+2. アプリ側で既存の `createAIAnalysisSchema()` を再検証
+
+検証前の出力は Database の latest snapshot に書きません。
+
+## Human-in-the-loop
+
+- UI に `AI generated` を表示する
+- 返信案は確認・編集・コピーの対象
+- 送信ボタン、メール API、自動返信ジョブは無い
+
+## Data sent to AI
+
+送信するのは分析に必要な範囲だけです。
+
+| 送る | 送らない |
+| --- | --- |
+| 件名（subject） | 顧客氏名 |
+| 本文（body） | 顧客メールアドレス |
+| 会社名（ある場合） | API Key、社内シークレット、担当者アカウント |
+
+本文は untrusted content として delimiters で囲みます。最大 4,000 文字です。
+
+## Failure handling
+
+内部コードで原因を区別します。UI には安全なメッセージだけを出します。
+
+| 内部コード | 意味 |
+| --- | --- |
+| `CONFIGURATION_ERROR` | API Key 未設定など |
+| `INVALID_INPUT` | 空、または入力上限超過 |
+| `TIMEOUT` | モデル応答タイムアウト |
+| `RATE_LIMIT` | レート制限 |
+| `INVALID_JSON` | Structured Output 欠落 |
+| `VALIDATION_FAILED` | Zod 検証失敗（未知カテゴリ等） |
+| `MODEL_ERROR` | その他のモデルエラー |
+| `DATABASE_ERROR` | 保存失敗 |
+| `IN_PROGRESS` | 同一問い合わせの分析が進行中 |
+
+ユーザー向けの既定文: 「AI分析に失敗しました。時間をおいて再度お試しください。」  
+API Key、Stack Trace、OpenAI 生レスポンスは UI に出しません。
+
+## Cost control
+
+- 既定モデル `gpt-4o-mini`
+- 入力: subject 200 / body 4,000 / company 200 文字
+- 出力: `max_tokens` 700、タイムアウト 25 秒、OpenAI SDK `maxRetries: 0`
+- 実行中ボタン disabled、直近 PENDING run がある場合はサーバ側で拒否
 
 ## Tech Stack
 
@@ -56,13 +171,13 @@ Phase 1 で **実装済み** です。下の「Verification」を見てくださ
 | DB / Auth | PostgreSQL + Supabase | Auth と RLS を同じ基盤で扱う |
 | Validation | Zod 3 | 入力と DB 行を実行時に検証する |
 | Supabase client | `@supabase/ssr` + `@supabase/supabase-js` | Cookie セッションを Server / Browser で正しく扱う |
-| AI | OpenAI API（未接続） | Phase 2。キーはサーバのみ |
+| AI | OpenAI Node SDK（サーバのみ） | Structured Output。キーはサーバのみ |
 
 ## Architecture
 
 ```text
 Browser
-  Login form / Status form / Sidebar など最小の Client Component
+  Login form / Status form / AI analysis form / Sidebar
         |
         v
 Next.js proxy.ts
@@ -70,7 +185,7 @@ Next.js proxy.ts
         |
         v
 Server Components / Server Actions
-  requireUser() → services → repository
+  requireUser() → services → repository / OpenAI
         |
         v
 Supabase (publishable key + RLS)
@@ -83,6 +198,7 @@ Supabase (publishable key + RLS)
 - **Application** (`src/services`) — 画面に依存しないユースケース
 - **UI** (`src/app`, `src/components`, `src/features`) — ルーティングと表示
 - **DB access** (`src/lib/db`, `src/services/inquiries`) — Page から Supabase を直接呼ばない
+- **AI** (`src/lib/ai`, `src/services/ai`) — モデル呼び出しと永続化を分離
 - **Service Role は通常CRUDに使わない** — 認証ユーザー + RLS のみ
 
 ## Authentication
@@ -100,10 +216,15 @@ Supabase (publishable key + RLS)
 | --- | --- |
 | `profiles` | `auth.users` の拡張 |
 | `inquiry_categories` | カテゴリマスタ |
-| `inquiries` | 問い合わせ本体 |
-| `ai_analysis_runs` | AI実行履歴（Phase 2 で使用） |
+| `inquiries` | 問い合わせ本体。AI の latest snapshot を保持 |
+| `ai_analysis_runs` | AI 実行履歴。再分析しても過去行は残す |
 
-Schema は `supabase/migrations/20260820120000_init.sql` が正です。Phase 1 では既存 migration を書き換えず、seed のみ拡充しています。
+Schema:
+
+- `supabase/migrations/20260820120000_init.sql` — 初期スキーマ
+- `supabase/migrations/20260820220000_ai_analysis_apply.sql` — run の UPDATE と成功時の原子的反映
+
+既存 migration は直接変更していません。
 
 ## RLS
 
@@ -114,9 +235,9 @@ Schema は `supabase/migrations/20260820120000_init.sql` が正です。Phase 1 
 | `inquiries` | SELECT / INSERT / UPDATE。DELETE ポリシーなし | 不可 |
 | `inquiry_categories` | SELECT のみ | 不可 |
 | `profiles` | SELECT、自分の行の UPDATE | 不可 |
-| `ai_analysis_runs` | SELECT / INSERT。UPDATE/DELETE なし | 不可 |
+| `ai_analysis_runs` | SELECT / INSERT / UPDATE。DELETE なし | 不可 |
 
-アプリケーションの問い合わせ CRUD は publishable key を使い、Service Role では迂回しません。
+成功時の snapshot 更新は `apply_ai_analysis_success`（`security invoker`）で run と inquiry を同一トランザクションにします。アプリケーションの問い合わせ CRUD は publishable key を使い、Service Role では迂回しません。
 
 ## Directory Structure
 
@@ -129,12 +250,13 @@ src/
     db/                    Supabase server / browser client
     auth/                  保護ルートとリダイレクト安全化
     validations/           Zod
-    ai/                    AI parse（未接続）
+    ai/                    prompt / parse / OpenAI provider
   proxy.ts                 Next.js 16 の認証プロキシ
   services/
     auth/                  login / logout / session
     inquiries/             repository 実装
     dashboard/             集計
+    ai/                    分析パイプラインと永続化
 supabase/
   migrations/              スキーマと RLS
   seed.sql                 架空のデモデータ
@@ -146,9 +268,9 @@ supabase/
 | --- | --- | --- |
 | `/` | 公開 | プロダクト概要 |
 | `/login` | 公開 | ログイン |
-| `/dashboard` | 要ログイン | 実装済み。実データ表示は未検証 |
-| `/inquiries` | 要ログイン | 実装済み。実データ表示は未検証 |
-| `/inquiries/[id]` | 要ログイン | 実装済み。実データ表示は未検証 |
+| `/dashboard` | 要ログイン | 実装済み |
+| `/inquiries` | 要ログイン | 実装済み |
+| `/inquiries/[id]` | 要ログイン | 実装済み。AI 分析 UI を含む |
 | `/settings` | 要ログイン | ログイン中アカウントとカテゴリ確認 |
 
 ## Verification
@@ -159,30 +281,23 @@ supabase/
 | --- | --- |
 | 設計済み | SQL / 型 / ルートとして定義されている |
 | 実装済み | アプリコードが存在する |
-| Verified | 実Supabase環境で動作を確認した |
+| Verified | 実環境で動作を確認した |
 
 | 項目 | 状態 |
 | --- | --- |
-| 認証・一覧・詳細・ステータス更新のコード | 実装済み |
-| RLS policy の SQL | 設計済み / 実装済み（migration） |
-| `.env.local` の Supabase URL / publishable key | **未設定** |
-| 実プロジェクトへの接続 | **未接続。実環境検証不可** |
-| Migration 適用 | **未確認** |
-| Seed 投入 | ファイルは実装済み。DB投入は **未確認** |
-| Demo User | **未確認**（Dashboard での手動作成が必要） |
-| Login / Logout / 実データ表示 / Status の DB 保存 / RLS 実測 | **未検証** |
+| 認証・一覧・詳細・ステータス更新 | 実装済み / 実Supabaseはオペレータ検証済み |
+| AI 分析コード・Zod・履歴保存 | 実装済み |
+| 実 OpenAI API での分析 | キー未設定なら **未検証** |
+| 公開デプロイ | **未実装** |
 
-ローカルで環境変数が無い状態では、保護ルート `/dashboard` `/inquiries` `/settings` は `/login` へ 307 redirect します。これは fail-closed の実装確認であり、Authenticated + RLS の実測ではありません。
+実環境で AI 分析を確認するには:
 
-実環境検証を完了するには:
+1. `.env.local` に Supabase URL / publishable key と **サーバ専用** `OPENAI_API_KEY` を入れる
+2. SQL Editor で `20260820120000_init.sql` のあと `20260820220000_ai_analysis_apply.sql` を実行する
+3. 必要なら `supabase/seed.sql` を実行する
+4. Demo User でログインし、問い合わせ詳細から「AI分析を実行」する
 
-1. `.env.example` を `.env.local` にコピーし、Supabase URL と publishable key を入れる
-2. SQL Editor で migration と seed を実行する
-3. Authentication > Users で Demo User を **Add user** し、Auto Confirm User をオンにする
-4. Confirm email を使う場合は、ユーザーを Confirmed にするか、Auth 設定で Confirm email をオフにする
-5. `npm run dev` のあと `/login` から入り、Dashboard → 一覧 → 詳細 → Status 変更 → Logout を確認する
-
-パスワードは README にもリポジトリにも書きません。
+パスワードと API Key は README にもリポジトリにも書きません。
 
 ## Getting Started
 
@@ -208,9 +323,10 @@ npm run build
 1. Supabase プロジェクトを作成する
 2. Project Settings > API から URL と **publishable key** を `.env.local` へ入れる
 3. SQL Editor で `supabase/migrations/20260820120000_init.sql` を実行する
-4. 続けて `supabase/seed.sql` を実行する
-5. Authentication > Users から Demo User を作成する（Email confirm 済み）
-6. Authentication の設定で、メール確認が不要な場合は Confirm email をオフにする
+4. 続けて `supabase/migrations/20260820220000_ai_analysis_apply.sql` を実行する
+5. 続けて `supabase/seed.sql` を実行する
+6. Authentication > Users から Demo User を作成する（Email confirm 済み）
+7. Authentication の設定で、メール確認が不要な場合は Confirm email をオフにする
 
 Service Role Key はアプリの問い合わせ操作には使いません。SQL Editor での migration / seed 実行はダッシュボード上の管理者権限です。
 
@@ -224,35 +340,38 @@ Demo User のパスワードはリポジトリに書きません。
 
 ## Environment Variables
 
-| 変数 | Phase 1 | 公開範囲 | 用途 |
+| 変数 | Phase | 公開範囲 | 用途 |
 | --- | --- | --- | --- |
 | `NEXT_PUBLIC_APP_URL` | 任意 | ブラウザ可 | アプリURL |
 | `NEXT_PUBLIC_SUPABASE_URL` | 必須 | ブラウザ可 | Supabase URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 必須 | ブラウザ可 | RLS 前提の publishable key |
 | `SUPABASE_SERVICE_ROLE_KEY` | 未使用 | サーバのみ | CRUD に使わない |
-| `OPENAI_API_KEY` | 未使用 | サーバのみ | Phase 2 |
-| `OPENAI_MODEL` | 未使用 | サーバのみ | Phase 2 |
+| `OPENAI_API_KEY` | Phase 2 実行に必須 | サーバのみ | OpenAI。`NEXT_PUBLIC_` 禁止 |
+| `OPENAI_MODEL` | 任意 | サーバのみ | 未設定時は `gpt-4o-mini` |
 
-`.env.local` は Git 管理しません。
+`.env.local` は Git 管理しません。API Key を README・クライアント bundle・API レスポンス・console log に出さないでください。
 
 ## Security
 
 - API キーをソースコードへ書いていない
+- OpenAI は Server からのみ呼び出す
+- 問い合わせ本文は untrusted として扱い、System Instruction の上書きを前提にしない
 - 通常CRUDは Service Role を使わない
-- Anonymous は inquiries を読めない（SQL上。実測は未完了）
-- 保護ルートは proxy と `requireUser()` の両方で見る（コード実装済み。Authenticated セッションでの実測は未完了）
-- ステータス更新は Server Action + Zod。クライアントの任意値をそのまま書かない
+- Anonymous は inquiries を読めない
+- 保護ルートは proxy と `requireUser()` の両方で見る
+- ステータス更新と AI 実行は Server Action + Zod
 - URL の ID は UUID として検証し、不正なら 404
-- AI モジュールは残しているが OpenAI は呼び出さない
+- AI 失敗時に内部エラー詳細を UI へ出さない
+- `ai_analysis_runs` に API Key を保存しない
 
 ## Development Roadmap
 
 | Phase | 状態 | 内容 |
 | --- | --- | --- |
 | 0 | 完了 | 要件、型、スキーマ、AI入出力契約、初期構成 |
-| 1 | 実装済み | 認証、RLS SQL、一覧、詳細、ステータス更新、ダッシュボード |
-| 1.5 | 未完了 | 実Supabase接続、Login/RLS/データ更新の実証 |
-| 2 | 未着手 | OpenAI 接続。Phase 1.5 完了後 |
+| 1 | 完了 | 認証、RLS SQL、一覧、詳細、ステータス更新、ダッシュボード |
+| 1.5 | 完了 | 実Supabase接続、Login/RLS/データ更新の実証（オペレータ検証） |
+| 2 | 実装済み | OpenAI 接続、Structured Output、分析 UI。実API実行はキー依存 |
 | 3 | 未着手 | 公開デプロイ、スクリーンショット、README 仕上げ |
 
 ## License
