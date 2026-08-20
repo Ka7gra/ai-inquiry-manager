@@ -7,7 +7,7 @@ import { CONSOLE_NAV_ITEMS } from "@/components/layout/nav";
 import { FOCUS_RING } from "@/components/ui/styles";
 import { logoutAction } from "@/services/auth/actions";
 
-export function Sidebar({ email }: { email: string }) {
+export function Sidebar({ operatorName }: { operatorName: string }) {
   const pathname = usePathname();
 
   return (
@@ -50,9 +50,7 @@ export function Sidebar({ email }: { email: string }) {
 
       <div className="border-t border-[var(--border)] p-4">
         <p className="text-xs text-[var(--text-muted)]">ログイン中</p>
-        <p className="mt-1 truncate text-sm" title={email}>
-          {email}
-        </p>
+        <p className="mt-1 truncate text-sm">{operatorName}</p>
         <form action={logoutAction} className="mt-3">
           <button
             type="submit"

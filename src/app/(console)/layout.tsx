@@ -9,7 +9,7 @@ export default async function ConsoleLayout({
 }: {
   children: ReactNode;
 }) {
-  const { user } = await requireUser();
+  await requireUser();
 
-  return <AppShell userEmail={user.email ?? "ログイン中"}>{children}</AppShell>;
+  return <AppShell operatorName="Demo Operator">{children}</AppShell>;
 }

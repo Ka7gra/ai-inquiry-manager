@@ -1,23 +1,24 @@
 import type { Metadata } from "next";
 import { Card, CardHeader } from "@/components/ui/card";
 import { INQUIRY_CATEGORY_LABELS } from "@/features/inquiries/presentation";
-import { requireUser } from "@/services/auth/session";
 
 export const metadata: Metadata = {
   title: "設定",
 };
 
 export default async function SettingsPage() {
-  const { user } = await requireUser();
-
   return (
     <div className="space-y-6">
       <Card className="p-5">
         <CardHeader title="アカウント" />
-        <dl className="mt-4 text-sm">
+        <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
           <div>
-            <dt className="text-[var(--text-muted)]">メールアドレス</dt>
-            <dd className="mt-1 break-all">{user.email ?? "—"}</dd>
+            <dt className="text-[var(--text-muted)]">表示名</dt>
+            <dd className="mt-1">Demo Operator</dd>
+          </div>
+          <div>
+            <dt className="text-[var(--text-muted)]">アカウント</dt>
+            <dd className="mt-1">デモオペレーター</dd>
           </div>
         </dl>
       </Card>

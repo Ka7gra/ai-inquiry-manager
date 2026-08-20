@@ -2,7 +2,7 @@
   "name": "ai-inquiry-manager",
   "version": "0.1.0",
   "private": true,
-  "description": "AI-assisted inquiry management console for customer support teams.",
+  "description": "AI-powered B2B inquiry management system built with Next.js, Supabase, TypeScript and OpenAI.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
